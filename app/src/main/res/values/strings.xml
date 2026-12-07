@@ -1,0 +1,34 @@
+<resources>
+    <string name="app_name">Innerverse</string>
+    <string name="app_tagline">A quiet observatory for self-reflection</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_companion">Companion</string>
+    <string name="nav_cosmos">Cosmos</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Accessibility descriptions -->
+    <string name="cd_cosmic_backdrop">Cosmic nebula and orbital rings illustration</string>
+    <string name="cd_celestial_orb">Astronomical armillary sphere illustration</string>
+    <string name="cd_app_emblem">Innerverse celestial emblem</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_regenerate_message">Regenerate response</string>
+    <string name="cd_save_memory">Save insight to memory</string>
+    <string name="cd_inspect_memory">Inspect memory details</string>
+    <string name="cd_delete_memory">Delete memory</string>
+    <string name="cd_confirm_memory">Confirm memory</string>
+    <string name="cd_edit_profile">Edit profile details</string>
+    <string name="cd_export_json">Export local data as JSON</string>
+    <string name="cd_reset_data">Reset all local data</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_edit_memory">Edit memory</string>
+    <string name="cd_reject_memory">Reject candidate memory</string>
+    <string name="cd_memory_manager">Open Memory Manager</string>
+    <string name="cd_cloud_sync">Sync with Cloud Firestore</string>
+
+    <!-- Disclaimers -->
+    <string name="cosmos_symbolic_disclaimer">Astrological profiles in Innerverse are symbolic lenses for reflection, not scientific measurements or predictions. Use them as prompts for self-inquiry, never as fixed labels.</string>
+    <string name="local_first_notice">Stored privately on this device using local SQLite (Room) and DataStore. No account or cloud sync is required; optional Google Sign-In and Firestore backup can be enabled anytime in Profile.</string>
+</resources>

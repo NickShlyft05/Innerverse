@@ -1,0 +1,260 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all paths unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDimension(dim) {
+      return dim in [
+        'CURIOSITY',
+        'INDEPENDENCE',
+        'EMOTIONAL_EXPRESSION',
+        'DECISION_MAKING',
+        'UNCERTAINTY_TOLERANCE',
+        'STRUCTURE',
+        'COMMUNICATION'
+      ];
+    }
+
+    function isValidQuestionType(qt) {
+      return qt in ['MULTIPLE_CHOICE', 'RATING_SCALE', 'SCENARIO', 'FREE_TEXT'];
+    }
+
+    function isValidConfidenceLabel(label) {
+      return label in [
+        'EXPLICIT_FACT',
+        'EMERGING_SIGNAL',
+        'EARLY_HYPOTHESIS',
+        'MODERATE_HYPOTHESIS',
+        'UNCERTAIN'
+      ];
+    }
+
+    function isValidMemorySource(src) {
+      return src in [
+        'ONBOARDING',
+        'DISCOVERY_ENGINE',
+        'COMPANION_CHAT',
+        'USER_MANUAL',
+        'GEMINI_PROPOSED'
+      ];
+    }
+
+    function isValidSyncPrivacyLevel(level) {
+      return level in ['COMPANION_CONTEXT', 'EXPORTABLE'];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.birthTimeUnknown is bool &&
+        (!('preferredName' in data) || (data.preferredName is string && data.preferredName.size() <= 80)) &&
+        (!('pronouns' in data) || (data.pronouns is string && data.pronouns.size() <= 40)) &&
+        (!('birthDateIso' in data) || (data.birthDateIso is string && data.birthDateIso.size() <= 20)) &&
+        (!('birthTimeIso' in data) || (data.birthTimeIso is string && data.birthTimeIso.size() <= 16)) &&
+        (!('birthPlace' in data) || (data.birthPlace is string && data.birthPlace.size() <= 120)) &&
+        (!('interests' in data) || (data.interests is string && data.interests.size() <= 500)) &&
+        (!('explorationGoals' in data) || (data.explorationGoals is string && data.explorationGoals.size() <= 500)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuestionnaireResponse(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.questionId is string && data.questionId.size() >= 1 && data.questionId.size() <= 64 &&
+        data.dimension is string && isValidDimension(data.dimension) &&
+        data.questionType is string && isValidQuestionType(data.questionType) &&
+        data.promptSnapshot is string && data.promptSnapshot.size() >= 1 && data.promptSnapshot.size() <= 400 &&
+        data.answerText is string && data.answerText.size() >= 1 && data.answerText.size() <= 2000 &&
+        (!('normalizedScore' in data) || (data.normalizedScore is number && data.normalizedScore >= 0.0 && data.normalizedScore <= 1.0)) &&
+        data.answeredAtMillis is int && data.answeredAtMillis > 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMemoryRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 &&
+        data.source is string && isValidMemorySource(data.source) &&
+        data.evidence is string && data.evidence.size() <= 500 &&
+        data.confidenceLabel is string && isValidConfidenceLabel(data.confidenceLabel) &&
+        data.confirmed is bool && data.confirmed == true &&
+        data.privacyLevel is string && isValidSyncPrivacyLevel(data.privacyLevel) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHypothesis(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dimension is string && isValidDimension(data.dimension) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.interpretation is string && data.interpretation.size() >= 1 && data.interpretation.size() <= 1000 &&
+        data.supportingEvidence is string && data.supportingEvidence.size() >= 1 && data.supportingEvidence.size() <= 600 &&
+        data.uncertaintyNote is string && data.uncertaintyNote.size() >= 1 && data.uncertaintyNote.size() <= 600 &&
+        data.confidenceLabel is string && isValidConfidenceLabel(data.confidenceLabel) &&
+        data.responseCount is int && data.responseCount >= 0 && data.responseCount <= 1000 &&
+        data.spectrumScore is number && data.spectrumScore >= 0.0 && data.spectrumScore <= 1.0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- User Profile Document (PII strictly owner-only) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'birthTimeUnknown', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly([
+          'userId', 'preferredName', 'pronouns', 'birthDateIso', 'birthTimeIso',
+          'birthTimeUnknown', 'birthPlace', 'interests', 'explorationGoals',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'preferredName', 'pronouns', 'birthDateIso', 'birthTimeIso',
+          'birthTimeUnknown', 'birthPlace', 'interests', 'explorationGoals',
+          'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Synced Discover Questionnaire Responses ---
+      match /responses/{responseId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(responseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(responseId) &&
+          incoming().keys().hasAll([
+            'userId', 'questionId', 'dimension', 'questionType',
+            'promptSnapshot', 'answerText', 'answeredAtMillis',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'questionId', 'dimension', 'questionType',
+            'promptSnapshot', 'answerText', 'normalizedScore',
+            'answeredAtMillis', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidQuestionnaireResponse(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(responseId) &&
+          isValidQuestionnaireResponse(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'questionId', 'dimension', 'questionType', 'promptSnapshot',
+            'answerText', 'normalizedScore', 'answeredAtMillis', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(responseId);
+      }
+
+      // --- Synced Confirmed Memories ---
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(memoryId) &&
+          incoming().keys().hasAll([
+            'userId', 'category', 'content', 'source', 'evidence',
+            'confidenceLabel', 'confirmed', 'privacyLevel',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'category', 'content', 'source', 'evidence',
+            'confidenceLabel', 'confirmed', 'privacyLevel',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidMemoryRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(memoryId) &&
+          isValidMemoryRecord(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'content', 'source', 'evidence',
+            'confidenceLabel', 'confirmed', 'privacyLevel', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(memoryId);
+      }
+
+      // --- Synced Working Personality Hypotheses ---
+      match /hypotheses/{dimensionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(dimensionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(dimensionId) &&
+          incoming().keys().hasAll([
+            'userId', 'dimension', 'title', 'interpretation',
+            'supportingEvidence', 'uncertaintyNote', 'confidenceLabel',
+            'responseCount', 'spectrumScore', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'dimension', 'title', 'interpretation',
+            'supportingEvidence', 'uncertaintyNote', 'confidenceLabel',
+            'responseCount', 'spectrumScore', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidHypothesis(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(dimensionId) &&
+          isValidHypothesis(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'dimension', 'title', 'interpretation', 'supportingEvidence',
+            'uncertaintyNote', 'confidenceLabel', 'responseCount',
+            'spectrumScore', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(dimensionId);
+      }
+    }
+  }
+}

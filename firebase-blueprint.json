@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserProfileSync": {
+      "title": "UserProfileSync",
+      "description": "Synced user profile facts for a signed-in Innerverse user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the path owner."
+        },
+        "preferredName": {
+          "type": "string",
+          "description": "Optional preferred display name (max 80 chars)."
+        },
+        "pronouns": {
+          "type": "string",
+          "description": "Optional pronouns (max 40 chars)."
+        },
+        "birthDateIso": {
+          "type": "string",
+          "description": "Optional ISO-8601 date of birth (YYYY-MM-DD)."
+        },
+        "birthTimeIso": {
+          "type": "string",
+          "description": "Optional 24-hour birth time (HH:mm)."
+        },
+        "birthTimeUnknown": {
+          "type": "boolean",
+          "description": "Whether the user marked birth time as unknown."
+        },
+        "birthPlace": {
+          "type": "string",
+          "description": "Optional birthplace string (max 120 chars)."
+        },
+        "interests": {
+          "type": "string",
+          "description": "Optional comma-separated interests (max 500 chars)."
+        },
+        "explorationGoals": {
+          "type": "string",
+          "description": "Optional exploration goals (max 500 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "birthTimeUnknown", "createdAt", "updatedAt"]
+    },
+    "SyncedQuestionnaireResponse": {
+      "title": "SyncedQuestionnaireResponse",
+      "description": "Synced adaptive discovery questionnaire response.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "questionId": {
+          "type": "string",
+          "description": "Question identifier (max 64 chars)."
+        },
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "CURIOSITY",
+            "INDEPENDENCE",
+            "EMOTIONAL_EXPRESSION",
+            "DECISION_MAKING",
+            "UNCERTAINTY_TOLERANCE",
+            "STRUCTURE",
+            "COMMUNICATION"
+          ]
+        },
+        "questionType": {
+          "type": "string",
+          "enum": ["MULTIPLE_CHOICE", "RATING_SCALE", "SCENARIO", "FREE_TEXT"]
+        },
+        "promptSnapshot": {
+          "type": "string",
+          "description": "Prompt text snapshot (max 400 chars)."
+        },
+        "answerText": {
+          "type": "string",
+          "description": "User response text (max 2000 chars)."
+        },
+        "normalizedScore": {
+          "type": "number",
+          "description": "Optional normalized 0.0-1.0 score."
+        },
+        "answeredAtMillis": {
+          "type": "integer",
+          "description": "Original local answer epoch millis."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "questionId",
+        "dimension",
+        "questionType",
+        "promptSnapshot",
+        "answerText",
+        "answeredAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedMemoryRecord": {
+      "title": "SyncedMemoryRecord",
+      "description": "Confirmed, non-private MemoryRecord synced to Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "category": {
+          "type": "string",
+          "description": "Memory category label (max 60 chars)."
+        },
+        "content": {
+          "type": "string",
+          "description": "Memory text (max 1000 chars)."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "ONBOARDING",
+            "DISCOVERY_ENGINE",
+            "COMPANION_CHAT",
+            "USER_MANUAL",
+            "GEMINI_PROPOSED"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "description": "Supporting evidence note (max 500 chars)."
+        },
+        "confidenceLabel": {
+          "type": "string",
+          "enum": [
+            "EXPLICIT_FACT",
+            "EMERGING_SIGNAL",
+            "EARLY_HYPOTHESIS",
+            "MODERATE_HYPOTHESIS",
+            "UNCERTAIN"
+          ]
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "Must be true for cloud-synced memories."
+        },
+        "privacyLevel": {
+          "type": "string",
+          "enum": ["COMPANION_CONTEXT", "EXPORTABLE"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "category",
+        "content",
+        "source",
+        "evidence",
+        "confidenceLabel",
+        "confirmed",
+        "privacyLevel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedHypothesis": {
+      "title": "SyncedHypothesis",
+      "description": "Working personality hypothesis with explicit evidence and uncertainty note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "dimension": {
+          "type": "string",
+          "enum": [
+            "CURIOSITY",
+            "INDEPENDENCE",
+            "EMOTIONAL_EXPRESSION",
+            "DECISION_MAKING",
+            "UNCERTAINTY_TOLERANCE",
+            "STRUCTURE",
+            "COMMUNICATION"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short hypothesis title (max 120 chars)."
+        },
+        "interpretation": {
+          "type": "string",
+          "description": "Tentative interpretation (max 1000 chars)."
+        },
+        "supportingEvidence": {
+          "type": "string",
+          "description": "Evidence basis (max 600 chars)."
+        },
+        "uncertaintyNote": {
+          "type": "string",
+          "description": "Explicit uncertainty note (max 600 chars)."
+        },
+        "confidenceLabel": {
+          "type": "string",
+          "enum": [
+            "EXPLICIT_FACT",
+            "EMERGING_SIGNAL",
+            "EARLY_HYPOTHESIS",
+            "MODERATE_HYPOTHESIS",
+            "UNCERTAIN"
+          ]
+        },
+        "responseCount": {
+          "type": "integer",
+          "description": "Number of responses supporting this hypothesis."
+        },
+        "spectrumScore": {
+          "type": "number",
+          "description": "Normalized 0.0-1.0 spectrum score."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "dimension",
+        "title",
+        "interpretation",
+        "supportingEvidence",
+        "uncertaintyNote",
+        "confidenceLabel",
+        "responseCount",
+        "spectrumScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileSync" },
+      "description": "Private owner-only profile facts synced from local Room."
+    },
+    "/users/{userId}/responses/{responseId}": {
+      "schema": { "$ref": "#/entities/SyncedQuestionnaireResponse" },
+      "description": "Private owner-only Discover questionnaire responses."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/SyncedMemoryRecord" },
+      "description": "Private owner-only confirmed memories eligible for cloud sync."
+    },
+    "/users/{userId}/hypotheses/{dimensionId}": {
+      "schema": { "$ref": "#/entities/SyncedHypothesis" },
+      "description": "Private owner-only tentative personality hypotheses."
+    }
+  }
+}

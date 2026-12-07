@@ -1,0 +1,6 @@
+{
+  "name": "Innerverse",
+  "description": "Local-first consciousness, adaptive self-discovery, reflective companion, and symbolic astrology space.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
